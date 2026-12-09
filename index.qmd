@@ -24,28 +24,29 @@ execute:
 - **GitHub CLI**（`gh`）：GitHubを使うなら，あると結構便利．
 - **Rtools（Windows）**：C/C++/Fortranを含むソースのビルドに必要．
 
-| Rパッケージ          | 用途                                               |
-|:---------------------|:---------------------------------------------------|
-| `devtools`           | 読み込み・ヘルプ生成・テスト・check・build，必須   |
-| `usethis`            | パッケージや開発用ファイルの初期設定，必須         |
-| `roxygen2`           | コメントからヘルプと `NAMESPACE` を生成，必須      |
-| `testthat`           | 自動テスト，あると便利                             |
-| `knitr`・`rmarkdown` | vignette（使い方の文書），vignette作るなら必須     |
-| `pkgdown`            | パッケージを紹介するWebサイトを作成， 必須ではないが最近の流行り |
-| `remotes`            | GitHubなどからのインストール，あると便利           |
-| `rhub`               | CRAN提出前に別環境でのチェック， あると便利                    |
+| Rパッケージ | 用途 |
+|:---------------------|:-------------------------------------------------|
+| `devtools` | 読み込み・ヘルプ生成・テスト・check・build，必須 |
+| `usethis` | パッケージや開発用ファイルの初期設定，必須 |
+| `roxygen2` | コメントからヘルプと `NAMESPACE` を生成，必須 |
+| `testthat` | 自動テスト，あると便利 |
+| `knitr`・`rmarkdown` | vignette（使い方の文書），vignette作るなら必須 |
+| `pkgdown` | パッケージを紹介するWebサイトを作成， 必須ではないが最近の流行り |
+| `pak` | CRAN・GitHubなどからのインストール，あると便利 |
+| `rhub` | CRAN提出前に別環境でのチェック， あると便利 |
 
 ```{r}
 install.packages(c(
   "devtools", "usethis", "roxygen2",
   "testthat", "knitr", "rmarkdown",
-  "pkgdown", "remotes", "rhub"
+  "pkgdown", "pak", "rhub"
 ))
 ```
 
-# CRAN提出までの手順
+# CRAN提出までの流れ
 
 1.  **パッケージを作成する**
+    - パッケージ名を決める
     - 新規パッケージプロジェクトの作成
     - R関数の実装
     - roxygen2によるヘルプページの作成
@@ -53,19 +54,28 @@ install.packages(c(
     - README.md，NEWS.mdの作成
     - 不要ファイルの除外設定（`.gitignore`，`.Rbuildignore`）
     - データセットの作成（任意）
-    - testthatによるテストコードの作成（任意）
+    - testthatによるテストコードの作成（推奨）
     - vignetteの作成（任意）
     - pkgdownによるwebページの作成（任意）
 2.  **パッケージのテストを実施する**
-    - ローカル環境での `R CMD check`
-    - Win-builderによるチェック（30分程度？らしい）
-    - R-hubによるチェック（必要に応じて）
+    - ローカル環境での `R CMD check`（pushやcommit前など，適宜実行すると良い）
+    - Win-builderによるチェック（推奨，15-30分程度，提出直前で良い）
+    - R-hubによるチェック（必要に応じて提出直前で良い）
 3.  **CRANにパッケージを提出する**
     - ソースパッケージ（`.tar.gz`）の作成
     - CRAN提出フォームからのアップロード
     - 確認メール，指摘事項への対応
 
 # Rパッケージの開発
+
+## パッケージ名
+
+- CRAN・Bioconductorで登録済みのものと同じ名前や不適切な用語も使えない
+- あらかじめ以下を実行してチェックしておくと，後で変更する手間を省ける
+
+```{r}
+pak::pkg_name_check("rpkg名")
+```
 
 ## RStudioのセットアップ
 
@@ -115,7 +125,7 @@ usethis::use_package_doc()
   - 手書きでもOK
 
 ```{r}
-usethis::use_package("rpackage名")
+usethis::use_package("rpkg名")
 ```
 
 ![](images/clipboard-2615774436.png)
@@ -129,11 +139,20 @@ usethis::use_package("rpackage名")
 
 - 各Rスクリプトの冒頭に記載したコメントに基づき，ヘルプやexampleなどのdocumentationを生成・管理する機能のこと
 - 関数の冒頭に，使用する外部パッケージの指定，自作関数の公開または内部利用のみなどの指定なども行う
-- スクリプト上で`package::function()`形式でパッケージ名を明示すれば下記は省略可
+  - スクリプト上で`package::function()`形式でパッケージ名を明示すれば下記は省略可
+  - いずれにしても，`DESCRIPTION` の Imports への記載は必要（`usethis::use_package()`）
 
 ```{r}
-#' @importFrom aaa
+#' @importFrom pkg fun
 ```
+
+- パッケージpkg内の関数funをインポート
+
+```{r}
+#' @import pkg
+```
+
+- パッケージpkg内すべての関数をインポート
 
 ## .gitignore
 
@@ -180,7 +199,7 @@ usethis::use_data(example_data, overwrite = TRUE) # data/example_data.rdaが生�
 - パッケージの使用例を説明する文書のこと，必須ではない
 
 ```{r}
-usethis::use_vignette("aaa") # vignettes/introduction.Rmd が生成される
+usethis::use_vignette("aaa") # vignettes/aaa.Rmd が生成される
 ```
 
 ![](images/clipboard-4076480467.png)
@@ -197,7 +216,7 @@ usethis::use_news_md()
 - パッケージを紹介するWebサイトが簡単に作成できる
 - プライベートリポジトリ上ではwebページを公開できない（無料版の場合）
 
-1. 以下を実行し，pkgdownの設定ファイルを作成する
+1.  以下を実行し，pkgdownの設定ファイルを作成する
 
 ```{r}
 usethis::use_pkgdown()
@@ -206,16 +225,38 @@ usethis::use_pkgdown()
 - `_pkgdown.yml` が生成され，サイトの構成・フォントなどが設定できる
 - `.Rbuildignore` などにも必要な除外設定が追加される
 
-2. 以下を実行し，Webサイトをローカルで生成・確認する
+2.  以下を実行し，Webサイトをローカルで生成・確認する
 
 ```{r}
 pkgdown::build_site()
 ```
 
+3. GitHubリポジトリとの連携後，以下を実行し，GitHub Pagesでの公開を設定する
+
+```{r}
+usethis::use_pkgdown_github_pages()
+```
+
+- 以下がまとめて行われる
+  - `gh-pages` ブランチの作成と，GitHub Pagesの公開元への設定
+  - GitHub Actionsのworkflow（`.github/workflows/pkgdown.yaml`）の追加
+  - サイトのURL(`https://<user>.github.io/<repo>/`) を `_pkgdown.yml` と `DESCRIPTION` の URL に追記
+
+- 1~3の設定完了後は，mainへのpushのたびにActionsがサイトをビルドし，`gh-pages` に反映される（デプロイ）
+- 以下のように，`.github/workflows/pkgdown.yaml`の記載を修正することで，ビルド・デプロイのタイミングを指定することも可能
+
+```yaml
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+```
+
 ## testthat
 
-- テストコードを管理するディレクトリのこと，必須ではない．
-- 大規模なパッケージだとGitHubで公開されていることが多い．
+- 自動テストを書くためのパッケージおよびテスト実行フレームワークのこと，必須ではない．
+- `use_testthat()` で `tests/testthat/` が作られ，そこに置いたテストが `devtools::test()` や `R CMD check` で実行される．
+- 最近のパッケージでは大体利用している気がする
 
 ```{r}
 usethis::use_testthat()
@@ -224,8 +265,16 @@ usethis::use_test("aaa") # tests/testthat/test-aaa.Rを作成
 
 ## パッケージファイルのテスト
 
-- CRAN登録前に，CRAN公式のパッケージファイルのテストを行う必要がある．
-  - [Win-builder](https://win-builder.r-project.org/)
+- CRAN登録前に以下を実行することで，CRAN公式のパッケージファイルのテストを行う（推奨）
+  
+```{r}
+devtools::check_win_devel() # 開発版, 重要
+devtools::check_win_release() # 現在のリリース版，やっておくと良い
+devtools::check_win_oldrelease() # 1つ前のリリース版，やって損はない
+```
+
+- Web上でやる場合：[Win-builder](https://win-builder.r-project.org/)
+- 結果はメールで届く(15-30分程度)
 
 ## Rstudioで使う主なコマンド
 
@@ -247,24 +296,25 @@ usethis::use_test("aaa") # tests/testthat/test-aaa.Rを作成
 - Rstudioのターミナルなどで以下を実行し，ユーザー名とアドレスをgitに一度登録する
   - ユーザー名はGitHubのユーザー名と同じでなくてよいが，アドレスは同じものを使ったほうが無難
 
-``` {bash}
+```{bash}
 git config --global user.name "Your Name"
 git config --global user.email "your-email@example.com"
 ```
 
 - 以下のコードで登録できたか確認できる
 
-``` {bash}
+```{bash}
 git config --global --list
 ```
 
 ![](images/clipboard-4000676074.png)
 
 ## GitHubの認証
+
 - SSH方式とHTTPS方式があり，PCごとに行う
 - GitHub CLIを利用すると、以下のコマンドで認証設定を進められる．
 
-``` {bash}
+```{bash}
 gh auth login
 ```
 
@@ -333,11 +383,12 @@ usethis::use_github(private = TRUE)
 | `git fetch`             | リモートの更新を取得．作業ファイルは変更しない |
 | `git pull --ff-only`    | 分岐していない場合に，リモートの変更を取り込む |
 | `git log --oneline`     | コミット履歴                                   |
-| `git switch -c aaa`     | 作業ブランチを作って移動                       |
+| `git switch -c aaa`     | 作業ブランチaaaを作って移動                    |
 | `git switch main`       | mainへ移動                                     |
 | `git branch -a`         | ローカル・リモート追跡ブランチの一覧           |
-| `git branch -d aaa`     | マージ済みの作業ブランチを削除                 |
-| `git branch -m old new` | ブランチ名を変更                               |
+| `git branch -d aaa`     | マージ済みの作業ブランチaaaを削除              |
+| `git branch -m old new` | ブランチ名をoldからnewに変更                   |
+| `git rm --cached file`  | ローカルファイルを残したままGitの管理から外す  |
 
 # リンク集
 
